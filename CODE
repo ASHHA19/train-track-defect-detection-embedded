@@ -1,0 +1,375 @@
+#include"W78E052D.h"
+#include<stdio.h>
+void DC_STRAIGHT();
+void motor_off();
+void DC_REVERSE();
+void delay(unsigned int val); //Delay Function for Stepper and DC Motor..
+void ultrasonic(unsigned char d); //Ultrasonic sensor Function..
+//PORT-0
+sbit PWM1=P0^0; //PWM signal pin..
+sbit dir1=P0^1; //Direction bit0 control.. For BO Motor..
+sbit dir2=P0^2; //Direction bit1 control.. For BO Motor..
+sbit ir1=P0^3; //IR Sensor LEFT
+sbit ir2=P0^4; //IR Sensor RIGHT
+//sbit =P0^5;
+sbit trigger=P0^6; //Ultrosonic Trigger Pin
+sbit relay=P0^7; //Relay pin
+//PORT-1
+sfr info=0x90; //LCD Data
+//PORT-2
+sbit RS =P2^0; //REGISTER Select bit LCD
+sbit RW =P2^1; //READ/WRITE bit LCD
+sbit EN =P2^2; //ENABLE Pin LCD
+sbit r=P2^3; //RGB Led..
+sbit g=P2^4; //RGB Led..
+sbit b=P2^5; //RGB Led..
+//sbit =P2^6;
+//sbit =P2^7;
+//PORT-3
+//BLUETOOTH P3^0 serial Rxd..
+//sbit =P3^1;
+sbit echo=P3^2; //ULTRASONIC Echo..
+//sbit =P3^3;
+sbit s0=P3^4; //STEPPER MOTOR SIGNAL BITS
+sbit s1=P3^5; //STEPPER MOTOR SIGNAL BITS
+sbit s2=P3^6; //STEPPER MOTOR SIGNAL BITS
+sbit s3=P3^7; ` //STEPPER MOTOR SIGNAL BITS
+void lcdint(void); //LCD Initialising Function..
+void lcdcmd(unsigned char); //LCD Command Function
+void lcddata(unsigned char); //LCD Data Function
+void delay_lcd(unsigned int); //Delay Function for LCD
+void DC_STRAIGHT() //Function for strtaight movement.. FOR BLUETOOTH
+INPUT
+{
+unsigned int i,j,k;
+//**rgbled=green;
+PWM1=0;
+dir1=1;
+dir2=0;
+TMOD|=0x01; //Timer Config..
+RI=0;
+//STRAIGHT
+while((ir1==0)&&(ir2==0)) //Wait till RIGHT AND LEFT IR DOESN'T
+DETECTS ANY OPEN SPACE
+{
+for(k=0;k<4;k++)
+{
+PWM1=1;
+delay(20);
+PWM1=0;
+delay(80);
+}
+for(k=0;k<4;k++)
+{
+PWM1=1;
+delay(30);
+PWM1=0;
+delay(70);
+}
+ for(k=0;k<4;k++)
+{
+PWM1=1;
+delay(50);
+PWM1=0;
+delay(50);
+}
+for(k=0;k<4;k++)
+{
+PWM1=0;
+delay(20);
+}
+}
+dir1=1;
+dir2=0;
+PWM1=1;
+delay(20);
+PWM1=0;
+delay(80);
+PWM1=0;
+relay=1; //AFTER AN OPEN SPACE DETECTION, BUZZER RELAY
+CHANGE..
+r=1; //RED LED ON..
+g=0;
+b=0;
+if(ir1==1) //Identifying the IR sensor that detected the open space..Rt or Lt
+{
+TMOD|=0x01;
+i=0;
+while(i<128) //Stepper motor rotation LEFT
+{
+delay(2);
+s0=0;
+s1=0;
+s2=0;
+s3=1;
+delay(2);
+s0=0;
+s1=0;
+s2=1;
+s3=0;
+delay(2);
+s0=0;
+s1=1;
+s2=0;
+s3=0;
+delay(2);
+s0=1;
+ s1=0;
+s2=0;
+s3=0;
+i++;
+}
+i=0;
+ultrasonic('G');
+i=0;
+while(i<128) //Stepper motor rotates back
+{
+delay(2);
+ s0=1;
+s1=0;
+s2=0;
+s3=0;
+delay(2);
+s0=0;
+s1=1;
+s2=0;
+s3=0;
+delay(2);
+s0=0;
+s1=0;
+s2=1;
+s3=0;
+delay(2);
+s0=0;
+s1=0;
+s2=0;
+s3=1;
+i++;
+}
+relay=0;
+g=1;
+r=b=0;
+}
+else if(ir2==1) //Identifying the IR sensor that detected the open space..Rt or Lt
+{
+TMOD|=0x01;
+i=0;
+while(i<128) //Stepper motor rotation RIGHT
+{
+delay(2);
+s0=1;
+s1=0;
+s2=0;
+s3=0;
+ delay(2);
+s0=0;
+s1=1;
+s2=0;
+s3=0;
+delay(2);
+s0=0;
+s1=0;
+s2=1;
+s3=0;
+delay(2);
+s0=0;
+s1=0;
+s2=0;
+s3=1;
+i++;
+}
+i=0;
+ultrasonic('G');
+i=0;
+while(i<128) //Stepper motor rotates back
+{
+delay(2);
+s0=0;
+s1=0;
+s2=0;
+s3=1;
+delay(2);
+s0=0;
+s1=0;
+s2=1;
+s3=0;
+delay(2);
+s0=0;
+s1=1;
+s2=0;
+s3=0;
+delay(2);
+s0=1;
+s1=0;
+s2=0;
+s3=0;
+i++;
+}
+relay=0;
+g=1;
+r=b=0;
+}
+else;
+}
+void motor_off() //Motor OFF
+{
+PWM1=0;
+relay=0;
+while(RI==0);
+}
+void DC_REVERSE() //Motor REVERSE Function
+{
+unsigned int j;
+TMOD=0x01;
+b=1;
+r=g=0;
+PWM1=0;
+dir1=0;
+dir2=1;
+TMOD|=0x01;
+for(j=0;j<10;j++)
+{
+PWM1=1;
+delay(25);
+PWM1=0;
+delay(80);
+}
+PWM1=0;
+while(RI==0);
+relay=0;
+}
+void delay(unsigned int val)
+{
+unsigned int i;
+TMOD|=0x01;
+for(i=0;i<val;i++)
+{
+TH0=0xFC;
+TL0=0x66;
+TR0=1;
+while(TF0==0);
+TR0=0;
+TF0=0;
+}
+i=0;
+}
+int main()
+{
+unsigned char ch1;
+relay=0; //BUZZER Musical ON
+r=b=0; //RED BLUE LED OFF..
+g=1; //GREEN ON
+TMOD|=0x20; //TIMER CONFIG TIMER-1 for serial communication
+SCON=0x50; //SERIAL CONTROL REGISTER COnfig..
+TH1=0xFD;
+TR1=1;
+// while(RI==0);
+while(1)
+{
+while(RI==0); //WAIT for I/P from BLUETOOTH..
+ch1=SBUF; //Copy received i/p from buffer..
+RI=0; //Clear RI
+if(ch1=='1') //Checking i/p
+{
+RI=0;
+s0=s1=s2=s3=0;
+DC_STRAIGHT();
+}
+else if(ch1=='0') //Checking i/p
+{
+RI=0; //Clear RI
+motor_off();
+}
+else if(ch1=='2') //Checking i/p
+{
+RI==0; //Clear RI
+DC_REVERSE();
+}
+else;
+}
+}
+void ultrasonic(unsigned char d)
+{
+unsigned int tim1=0,tim=0,i;
+unsigned char ch[10];
+float res=0;
+lcdint(); //Calling LCD Configuration Function..
+TMOD|=0x20;
+SCON=0x50; //Serial control Config..
+TH1=0xFD;
+TR1=1;
+RI=0;
+while(RI==0)
+{
+TR0=0;
+TMOD|=0x09;
+TH0=0x00;
+TL0=0x00;
+TR0=1; //Start timer upon receiving HIGH On P3.2
+trigger=1; //Ultrasonic Trigger ON..
+for(i=0;i<12;i++); //Wait for 10 Microsecond..
+trigger=0; //Ultrasonic Trigger OFF
+while(echo); //Wait while ECHO Remains HIGH
+for(i=0;i<30000;i++);
+tim1=TH0; //Copy time value
+tim=(tim1<<8)|(TL0); //Copy value to 16 bit register..
+res=(float)(tim/148); //Calculate distance in inches..
+sprintf(ch,"%f",res); //Convert decimal value into characters for LCD Disp..
+lcdcmd(0x80);
+delay_lcd(10);
+lcddata(ch[0]);
+lcddata(ch[1]);
+lcddata(ch[2]);
+lcddata(ch[3]);
+lcddata('I');
+lcddata('n');
+lcddata('c');
+lcddata('h');
+lcddata(' ');
+lcddata('f');
+lcddata('r');
+lcddata('m');
+lcddata('O');
+lcddata('B');
+lcddata('S');
+lcddata('T');
+}
+TR1=0;
+}
+void lcdint() //LCD INIT FUNCTION..
+{
+lcdcmd(0x38);
+delay_lcd(10);
+lcdcmd(0x0f);
+delay_lcd(10);
+lcdcmd(0x01);
+delay_lcd(10);
+lcdcmd(0x06);
+delay_lcd(10);
+lcdcmd(0x80);
+delay_lcd(10);
+}
+void lcdcmd(unsigned char val) ////LCD CMD FUNCTION..
+{
+info=val;
+RS=0;
+RW=0;
+EN=1;
+delay_lcd(1);
+EN=0;
+}
+void lcddata(unsigned char value) //LCD DATA FUNCTION..
+{
+info=value;
+RS=1;
+RW=0;
+EN=1;
+delay_lcd(1);
+EN=0;
+}
+void delay_lcd(unsigned int i) //LCD DELAY FUNCTION..
+{
+unsigned int j,k;
+for(j=0;j<i;j++)
+for(k=0;k<1275;k++);
+}
